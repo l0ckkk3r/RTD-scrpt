@@ -1,0 +1,148 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local GiftsFolder = workspace:WaitForChild("Gifts")
+local EndWins = workspace:WaitForChild("End_Wins")
+
+local QuestRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("QuestRoll")
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "RTD_Galaxy_Hub"
+ScreenGui.Parent = game:GetService("CoreGui")
+
+local MainFrame = Instance.new("Frame")
+local UICorner = Instance.new("UICorner")
+local UIGradient = Instance.new("UIGradient")
+local Title = Instance.new("TextLabel")
+local UIGradientTitle = Instance.new("UIGradient")
+
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+MainFrame.Position = UDim2.new(0.5, -90, 0.5, -90)
+MainFrame.Size = UDim2.new(0, 180, 0, 180) 
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+UICorner.CornerRadius = UDim.new(0, 15)
+UICorner.Parent = MainFrame
+
+UIGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 5, 30)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(30, 15, 70)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 5, 35))
+}
+UIGradient.Rotation = 45
+UIGradient.Parent = MainFrame
+
+Title.Parent = MainFrame
+Title.BackgroundTransparency = 1
+Title.Size = UDim2.new(1, 0, 0, 45)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "RTD script by lockkker"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 13
+Title.TextWrapped = true
+
+UIGradientTitle.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 255, 255)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 0, 255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 255, 255))
+}
+UIGradientTitle.Parent = Title
+
+task.spawn(function()
+    local t = 0
+    while true do
+        t = t + 0.02
+        UIGradientTitle.Offset = Vector2.new(math.sin(t) * 0.5, 0)
+        task.wait(0.03)
+    end
+end)
+
+local function createButton(text, pos)
+    local btn = Instance.new("TextButton")
+    btn.Parent = MainFrame
+    btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    btn.BackgroundTransparency = 0.93
+    btn.Position = pos
+    btn.Size = UDim2.new(0.85, 0, 0, 35)
+    btn.Font = Enum.Font.GothamMedium
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+    btn.TextSize = 11
+    local corn = Instance.new("UICorner")
+    corn.CornerRadius = UDim.new(0, 8)
+    corn.Parent = btn
+    return btn
+end
+
+local RollBtn = createButton("AUTO ROLL: OFF", UDim2.new(0.075, 0, 0.28, 0))
+local CollectBtn = createButton("AUTO TP COLLECT: OFF", UDim2.new(0.075, 0, 0.51, 0))
+local WinBtn = createButton("AUTO WIN: OFF", UDim2.new(0.075, 0, 0.74, 0))
+
+local rolling = false
+RollBtn.MouseButton1Click:Connect(function()
+    rolling = not rolling
+    RollBtn.Text = rolling and "AUTO ROLL: ON" or "AUTO ROLL: OFF"
+    RollBtn.TextColor3 = rolling and Color3.fromRGB(0, 220, 255) or Color3.fromRGB(200, 200, 200)
+    if rolling then
+        task.spawn(function()
+            while rolling do
+                pcall(function() QuestRemote:InvokeServer() end)
+                task.wait(0.15)
+            end
+        end)
+    end
+end)
+
+local collecting = false
+CollectBtn.MouseButton1Click:Connect(function()
+    collecting = not collecting
+    CollectBtn.Text = collecting and "TP COLLECTING..." or "AUTO TP COLLECT: OFF"
+    CollectBtn.TextColor3 = collecting and Color3.fromRGB(255, 100, 255) or Color3.fromRGB(200, 200, 200)
+    if collecting then
+        task.spawn(function()
+            while collecting do
+                local char = Player.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    local oldPos = hrp.CFrame
+                    for _, gift in pairs(GiftsFolder:GetChildren()) do
+                        if not collecting then break end
+                        local prompt = gift:FindFirstChildWhichIsA("ProximityPrompt", true)
+                        local target = gift:IsA("BasePart") and gift or gift:FindFirstChildWhichIsA("BasePart", true)
+                        if prompt and target then
+                            hrp.CFrame = target.CFrame * CFrame.new(0, 2, 0)
+                            task.wait(0.2)
+                            prompt:InputHoldBegin()
+                            task.wait(5.2)
+                            prompt:InputHoldEnd()
+                            task.wait(0.1)
+                        end
+                    end
+                    hrp.CFrame = oldPos
+                end
+                task.wait(1)
+            end
+        end)
+    end
+end)
+
+local winning = false
+WinBtn.MouseButton1Click:Connect(function()
+    winning = not winning
+    WinBtn.Text = winning and "WIN: ACTIVE" or "AUTO WIN: OFF"
+    WinBtn.TextColor3 = winning and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(200, 200, 200)
+    if winning then
+        task.spawn(function()
+            while winning do
+                local char = Player.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    hrp.CFrame = EndWins.CFrame
+                end
+                task.wait(0.1)
+            end
+        end)
+    end
+end)
